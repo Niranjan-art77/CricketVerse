@@ -362,4 +362,44 @@ The Phase 3 automated fixtures are small and explicitly test-only. They are not 
 
 Completed: Cricsheet archive download/upload and ingestion; source-specific player identities; match scorecards and ball-by-ball events; derived career/format/competition/season summaries; provenance and import errors; match, source, records and import-status endpoints.
 
-Not yet available: complete historical player coverage; automated ICC or board ingestion; SportMonks-to-database ingestion; provider-verified current/live data; team scorecard aggregates and tournament standings; profile enrichment for fields absent from Cricsheet; background imports/retry queues; gameplay, virtual Playing XI and frontend redesign.
+Not yet available: complete historical player coverage; automated ICC or board ingestion; SportMonks-to-database ingestion; provider-verified current/live data; team scorecard aggregates and tournament standings; profile enrichment for fields absent from Cricsheet; background imports/retry queues; gameplay and virtual Playing XI.
+
+## 12. CricketVerse Phase 4 — React player explorer
+
+The React application lives in `frontend/` and runs alongside, rather than replacing, the Streamlit app in `app.py`. It uses React, TypeScript, Vite, Tailwind CSS, React Router, Axios, Lucide and Recharts.
+
+### Frontend pages
+
+- **Dashboard:** API health, recent stored matches, verified run/wicket leaderboards, and live source-registry status.
+- **Players:** searchable, paginated player directory with gender, country, role, career status, format, competition, batting-style and bowling-style filters.
+- **Player profile:** available profile fields, career/format/competition/season statistics, record provenance, visual summaries and match history.
+- **Compare:** career metrics and format-wise batting/bowling comparisons for two database players.
+- **Teams:** team directory, filters and rosters/recorded match appearances.
+- **Matches:** stored match search and available scorecards, including ball-by-ball events when supplied.
+- **Statistics and records:** verified leaderboards, fastest centuries, partnerships and team innings returned by the backend.
+
+The frontend does not install sample player or match records. Missing API data is shown as an empty state; fields absent from profiles remain omitted. Player and team IDs are shown where the existing API returns identifiers without names. The current backend returns array-based offset/limit pagination without total counts. It does not provide live scores, and the interface does not claim complete historic coverage.
+
+### Run the frontend locally
+
+In one terminal, start the configured backend and database using the Phase 1–3 instructions above. In another PowerShell terminal:
+
+```powershell
+cd frontend
+npm install
+Copy-Item .env.example .env
+npm run dev
+```
+
+By default, the frontend calls `http://localhost:8000/api/v1`. Set `VITE_API_BASE_URL` in `frontend/.env` to the desired API base URL, including `/api/v1`, when deploying or using another backend port.
+
+The backend permits browser requests only from the explicit local Vite origins by default. Configure `CRICKETVERSE_FRONTEND_ORIGINS` as a JSON list of trusted origins (for example `["https://cricketverse.example"]`) in the backend environment for deployment. Do not use `*` for a production allowlist. No API credentials are stored in frontend code.
+
+Build the static frontend bundle with:
+
+```powershell
+cd frontend
+npm run build
+```
+
+Frontend data access is centralized in `frontend/src/lib/api.ts`; TypeScript API interfaces are in `frontend/src/types/api.ts`. Player-style filters are optional, backward-compatible additions to the player list/search API. The existing Streamlit dependencies, dataset and behavior are unchanged.
