@@ -8,6 +8,7 @@ from backend.core.database import Base
 
 # Import models so metadata is registered for autogenerate.
 from backend.cricket import models  # noqa: F401
+from backend.cricket import intelligence_models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:

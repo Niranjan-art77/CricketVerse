@@ -9,6 +9,7 @@ from sqlalchemy.pool import StaticPool
 from backend.core.database import Base, get_db
 from backend.main import app
 from backend.cricket import models  # noqa: F401
+from backend.cricket import intelligence_models  # noqa: F401
 
 
 @pytest.fixture
