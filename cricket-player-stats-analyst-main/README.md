@@ -100,3 +100,54 @@ streamlit run app.py
    GROQ_MODEL = "openai/gpt-oss-120b"
    ```
 4. Click **Deploy**.
+
+---
+
+## 9. CricketVerse backend foundation
+
+The original Streamlit application remains the primary frontend and is not migrated or replaced in Phase 1.
+
+### Local PostgreSQL setup
+
+Create a PostgreSQL database and role for local development, for example:
+
+```sql
+CREATE USER cricketverse WITH PASSWORD 'cricketverse';
+CREATE DATABASE cricketverse OWNER cricketverse;
+```
+
+Copy `.env.example` to `.env` and set `CRICKETVERSE_DATABASE_URL` when needed. The backend default is intentionally a PostgreSQL URL; SQLite may only be used by tests or isolated local experiments.
+
+Never commit a real API key or database password.
+
+### Install and run the backend
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+
+# Apply database migrations
+alembic upgrade head
+
+# Start the API
+uvicorn backend.main:app --reload
+```
+
+API documentation is available at:
+
+- Health: `http://localhost:8000/api/v1/health`
+- Swagger UI: `http://localhost:8000/docs`
+- OpenAPI JSON: `http://localhost:8000/openapi.json`
+
+### Backend structure
+
+- `backend/main.py`: FastAPI application composition
+- `backend/core/`: configuration and database infrastructure
+- `backend/cricket/`: CricketVerse SQLAlchemy models and Pydantic schemas
+- `backend/api/v1/`: versioned API routers
+- `alembic/`: PostgreSQL schema migrations
+- `backend/tests/`: backend unit and endpoint tests
+
+Phase 1 adds the database foundation and endpoints only. It does not create synthetic player records, replace the Streamlit UI, or add live cricket integrations.
