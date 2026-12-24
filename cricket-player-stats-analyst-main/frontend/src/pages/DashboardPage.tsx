@@ -49,6 +49,7 @@ function LeaderPreview({ entries, label }: { entries: LeaderboardEntry[]; label:
 
 export function DashboardPage() {
   const health = useApiQuery("dashboard:health", (signal) => cricketApi.health(signal));
+  const readiness = useApiQuery("dashboard:readiness", (signal) => cricketApi.readiness(signal));
   const matches = useApiQuery("dashboard:matches", (signal) =>
     cricketApi.matches({ limit: 6, sort_by: "match_date", sort_order: "desc" }, signal),
   );
@@ -60,6 +61,22 @@ export function DashboardPage() {
   );
   const sources = useApiQuery("dashboard:sources", (signal) => cricketApi.dataSources(signal));
   const activeSources = (sources.data ?? []).filter((source: DataSource) => source.status === "available");
+  const dataQueries = [matches, runLeaders, wicketLeaders];
+  const dataQueriesLoading = dataQueries.some((query) => query.loading);
+  const dataQueriesFailed = dataQueries.some((query) => query.error);
+  const apiAvailable = health.data?.status === "ok";
+  const databaseAvailable = readiness.data?.status === "ready";
+  const serviceLoading = health.loading || readiness.loading || dataQueriesLoading;
+  const statusLabel = serviceLoading
+    ? "Checking service"
+    : !apiAvailable
+      ? "API unavailable"
+      : !databaseAvailable || dataQueriesFailed
+        ? "Database/data unavailable"
+        : dataQueries.every((query) => query.data?.length === 0)
+          ? "Database ready · no records"
+          : "Database data available";
+  const statusGood = !serviceLoading && apiAvailable && databaseAvailable && !dataQueriesFailed;
 
   return (
     <>
@@ -68,9 +85,9 @@ export function DashboardPage() {
         title="The game, in context."
         description="A source-aware view of the players, matches and records currently present in your CricketVerse database."
         action={
-          <div className={`badge ${health.data?.status === "ok" ? "badge-verified" : ""}`}>
-            <span className={`mr-2 h-1.5 w-1.5 rounded-full ${health.data?.status === "ok" ? "bg-lime-300" : "bg-slate-500"}`} />
-            {health.loading ? "Checking API" : health.data?.status === "ok" ? "API connected" : "API unavailable"}
+          <div className={`badge ${statusGood ? "badge-verified" : ""}`}>
+            <span className={`mr-2 h-1.5 w-1.5 rounded-full ${statusGood ? "bg-lime-300" : "bg-slate-500"}`} />
+            {statusLabel}
           </div>
         }
       />

@@ -61,12 +61,18 @@ export function ComparePage() {
     const b = comparison.data?.second.find((row) => row.scope === "format" && row.format_id === formatId);
     return {
       format: comparison.data?.formatNames.get(formatId) || `Format #${formatId}`,
-      firstRuns: a?.runs ?? 0,
-      secondRuns: b?.runs ?? 0,
-      firstWickets: a?.wickets ?? 0,
-      secondWickets: b?.wickets ?? 0,
+      firstRuns: a?.runs,
+      secondRuns: b?.runs,
+      firstWickets: a?.wickets,
+      secondWickets: b?.wickets,
     };
   });
+  const runsByFormat = formatComparison.filter(
+    ({ firstRuns, secondRuns }) => firstRuns !== null && firstRuns !== undefined || secondRuns !== null && secondRuns !== undefined,
+  );
+  const wicketsByFormat = formatComparison.filter(
+    ({ firstWickets, secondWickets }) => firstWickets !== null && firstWickets !== undefined || secondWickets !== null && secondWickets !== undefined,
+  );
 
   return (
     <>
@@ -115,13 +121,13 @@ export function ComparePage() {
                   </div>
                 )}
               </Surface>
-              {formatComparison.length > 0 && (
+              {(runsByFormat.length > 0 || wicketsByFormat.length > 0) && (
                 <div className="mt-5 grid gap-5 xl:grid-cols-2">
-                  <Surface className="p-5">
+                  {runsByFormat.length > 0 && <Surface className="p-5">
                     <p className="text-sm font-semibold text-white">Runs by format</p>
                     <div className="mt-5 h-64">
                       <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={formatComparison} margin={{ left: 0, right: 12, top: 8, bottom: 8 }}>
+                        <BarChart data={runsByFormat} margin={{ left: 0, right: 12, top: 8, bottom: 8 }}>
                           <CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="format" axisLine={false} tickLine={false} /><YAxis axisLine={false} tickLine={false} />
                           <Tooltip contentStyle={{ background: "#0c1421", border: "1px solid #334155", borderRadius: 10 }} />
                           <Bar dataKey="firstRuns" name={first.full_name} fill="#c4f06a" radius={[4, 4, 0, 0]} />
@@ -129,12 +135,12 @@ export function ComparePage() {
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
-                  </Surface>
-                  <Surface className="p-5">
+                  </Surface>}
+                  {wicketsByFormat.length > 0 && <Surface className="p-5">
                     <p className="text-sm font-semibold text-white">Wickets by format</p>
                     <div className="mt-5 h-64">
                       <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={formatComparison} margin={{ left: 0, right: 12, top: 8, bottom: 8 }}>
+                        <BarChart data={wicketsByFormat} margin={{ left: 0, right: 12, top: 8, bottom: 8 }}>
                           <CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="format" axisLine={false} tickLine={false} /><YAxis axisLine={false} tickLine={false} />
                           <Tooltip contentStyle={{ background: "#0c1421", border: "1px solid #334155", borderRadius: 10 }} />
                           <Bar dataKey="firstWickets" name={first.full_name} fill="#c4f06a" radius={[4, 4, 0, 0]} />
@@ -142,7 +148,7 @@ export function ComparePage() {
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
-                  </Surface>
+                  </Surface>}
                 </div>
               )}
             </>

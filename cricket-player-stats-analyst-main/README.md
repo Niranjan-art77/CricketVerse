@@ -107,16 +107,20 @@ streamlit run app.py
 
 The original Streamlit application remains the primary frontend and is not migrated or replaced in Phase 1.
 
-### Local PostgreSQL setup
+### Local database setup
 
-Create a PostgreSQL database and role for local development, for example:
+SQLite is the default for local development. The backend uses the persistent file
+`data/cricketverse.db`; it does not seed players, matches, or statistics. The file
+is created only when the migrations are applied. Existing unversioned SQLite
+databases containing user tables are rejected rather than overwritten.
 
-```sql
-CREATE USER cricketverse WITH PASSWORD 'cricketverse';
-CREATE DATABASE cricketverse OWNER cricketverse;
+Copy `.env.example` to `.env` if you need local overrides. No database URL is
+required for the default SQLite setup. PostgreSQL remains supported by setting
+`CRICKETVERSE_DATABASE_URL` to a PostgreSQL SQLAlchemy URL, for example:
+
+```text
+CRICKETVERSE_DATABASE_URL=postgresql+psycopg://cricketverse:<local-password>@localhost:5432/cricketverse
 ```
-
-Copy `.env.example` to `.env` and set `CRICKETVERSE_DATABASE_URL` when needed. The backend default is intentionally a PostgreSQL URL; SQLite may only be used by tests or isolated local experiments.
 
 Never commit a real API key or database password.
 
@@ -128,7 +132,7 @@ python -m venv .venv
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 
-# Apply database migrations
+# From the project root, create/update the configured database safely
 alembic upgrade head
 
 # Start the API
@@ -138,8 +142,14 @@ uvicorn backend.main:app --reload
 API documentation is available at:
 
 - Health: `http://localhost:8000/api/v1/health`
+- Database/schema readiness: `http://localhost:8000/api/v1/health/ready`
 - Swagger UI: `http://localhost:8000/docs`
 - OpenAPI JSON: `http://localhost:8000/openapi.json`
+
+The health endpoint reports process liveness only. Readiness reports database
+connectivity and the expected Alembic revision; it returns HTTP 503 when the
+database is unavailable or migrations are not current. Database-backed API
+responses remain empty until genuine data is imported.
 
 ### Backend structure
 
@@ -147,10 +157,15 @@ API documentation is available at:
 - `backend/core/`: configuration and database infrastructure
 - `backend/cricket/`: CricketVerse SQLAlchemy models and Pydantic schemas
 - `backend/api/v1/`: versioned API routers
-- `alembic/`: PostgreSQL schema migrations
+- `alembic/`: additive PostgreSQL and SQLite-compatible schema migrations
 - `backend/tests/`: backend unit and endpoint tests
 
-Phase 1 adds the database foundation and endpoints only. It does not create synthetic player records, replace the Streamlit UI, or add live cricket integrations.
+The SQLite migration path stamps the unchanged PostgreSQL history at its last
+existing revision only for a new/empty local SQLite file, then applies the
+additive SQLite schema baseline. It refuses to stamp a database that already
+contains unversioned user tables. Historical migrations are not rewritten.
+PostgreSQL continues through its existing migration history. Always back up a
+non-empty database before applying future migrations.
 
 ---
 
@@ -370,7 +385,7 @@ The React application lives in `frontend/` and runs alongside, rather than repla
 
 ### Frontend pages
 
-- **Dashboard:** API health, recent stored matches, verified run/wicket leaderboards, and live source-registry status.
+- **Dashboard:** API liveness, database/schema readiness, recent stored matches, verified run/wicket leaderboards, and source-registry status. Empty tables are reported as no stored records; database failures are not shown as a healthy data state.
 - **Players:** searchable, paginated player directory with gender, country, role, career status, format, competition, batting-style and bowling-style filters.
 - **Player profile:** available profile fields, career/format/competition/season statistics, record provenance, visual summaries and match history.
 - **Compare:** career metrics and format-wise batting/bowling comparisons for two database players.
@@ -378,7 +393,7 @@ The React application lives in `frontend/` and runs alongside, rather than repla
 - **Matches:** stored match search and available scorecards, including ball-by-ball events when supplied.
 - **Statistics and records:** verified leaderboards, fastest centuries, partnerships and team innings returned by the backend.
 
-The frontend does not install sample player or match records. Missing API data is shown as an empty state; fields absent from profiles remain omitted. Player and team IDs are shown where the existing API returns identifiers without names. The current backend returns array-based offset/limit pagination without total counts. It does not provide live scores, and the interface does not claim complete historic coverage.
+The frontend does not install sample player or match records. Missing API data is shown as an empty state; absent statistic fields are not plotted as zero, and profile fields absent from source records remain omitted. Player and team IDs are shown where the existing API returns identifiers without names. The current backend returns array-based offset/limit pagination without total counts. It does not provide live scores, and the interface does not claim complete historic coverage.
 
 ### Run the frontend locally
 

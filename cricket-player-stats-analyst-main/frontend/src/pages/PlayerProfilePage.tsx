@@ -74,14 +74,14 @@ export function PlayerProfilePage() {
   const seasonNames = useMemo(() => new Map((seasons.data ?? []).map((season) => [season.id, season.name])), [seasons.data]);
   const profile = player.data?.profile;
   const chartRows = (statistics.data ?? []).filter((row) => row.scope === "format" && row.format_id);
-  const battingData = chartRows.map((row) => ({
+  const battingData = chartRows.filter((row) => row.runs !== null).map((row) => ({
     format: formatNames.get(row.format_id!) || `Format #${row.format_id}`,
-    runs: row.runs ?? 0,
+    runs: row.runs,
     average: row.batting_average,
   }));
-  const bowlingData = chartRows.map((row) => ({
+  const bowlingData = chartRows.filter((row) => row.wickets !== null).map((row) => ({
     format: formatNames.get(row.format_id!) || `Format #${row.format_id}`,
-    wickets: row.wickets ?? 0,
+    wickets: row.wickets,
     economy: row.economy,
   }));
 

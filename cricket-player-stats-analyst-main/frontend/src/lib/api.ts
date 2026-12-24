@@ -1,6 +1,7 @@
 import axios from "axios";
 import type {
   ApiHealth,
+  ApiReadiness,
   Competition,
   Country,
   CricketFormat,
@@ -26,6 +27,8 @@ const api = axios.create({
 export const cricketApi = {
   health: (signal?: AbortSignal) =>
     api.get<ApiHealth>("/health", { signal }).then(({ data }) => data),
+  readiness: (signal?: AbortSignal) =>
+    api.get<ApiReadiness>("/health/ready", { signal }).then(({ data }) => data),
   players: (
     params: Record<string, string | number | undefined>,
     signal?: AbortSignal,
@@ -84,6 +87,9 @@ export const cricketApi = {
 export function getApiErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     if (error.response?.status === 404) return "This item was not found.";
+    if (error.response?.status === 503) {
+      return "The CricketVerse database is unavailable or its migrations are not current.";
+    }
     if (error.response) return `The API returned an error (${error.response.status}).`;
     if (error.code === "ECONNABORTED") return "The API request timed out. Please try again.";
     return "Could not reach the CricketVerse API. Check that the backend is running.";

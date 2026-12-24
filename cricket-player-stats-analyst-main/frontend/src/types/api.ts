@@ -241,3 +241,9 @@ export interface ApiHealth {
   status: string;
   service: string;
 }
+
+export interface ApiReadiness {
+  status: string;
+  database: string;
+  schema_revision: string;
+}
